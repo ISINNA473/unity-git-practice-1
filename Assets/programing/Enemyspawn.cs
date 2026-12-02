@@ -1,41 +1,45 @@
 
 
+
 using UnityEngine;
 
 public class EnemySpawner : MonoBehaviour
 {
-    public GameObject enemyPrefab;
-    // 생성할 적기 Prefab
+    [Header("Enemy Prefabs")]
+    public GameObject enemyA;
+    public GameObject enemyB;
+    public GameObject enemyC;
 
+    [Header("Spawn Settings")]
     public float spawnInterval = 2.0f;
-    // 적기 생성 간격
-
     public float firstSpawnDelay = 1.0f;
-    // 첫 번째 적기 생성까지 기다리는 시간
-
     public float spawnY = 1.1f;
-    // 화면 위쪽에서 생성할 위치 (1보다 크면 화면 밖에서 생성)
-
     public float spawnMargin = 0.5f;
-    // 화면 좌우 끝에서 생성할 때의 여백
+
+    // 종류별 최대 생성 수
+    private int maxA = 5;
+    private int maxB = 3;
+    private int maxC = 1;
+
+    // 종류별 현재 생성된 적 수
+    private int countA = 0;
+    private int countB = 0;
+    private int countC = 0;
 
     void Start()
     {
-        // Prefab이 연결되어 있는지 확인
-        if (enemyPrefab == null)
+        if (enemyA == null || enemyB == null || enemyC == null)
         {
-            Debug.LogError("Enemy Prefab이 연결되지 않았습니다!");
+            Debug.LogError("Enemy Prefab을 모두 연결해주세요!");
             return;
         }
 
-        // 생성 간격이 0 이하가 되지 않도록 확인
         if (spawnInterval <= 0)
         {
             Debug.LogError("Spawn Interval은 0보다 커야 합니다!");
             return;
         }
 
-        // 첫 번째 적기 생성 후 일정 시간마다 반복
         InvokeRepeating(
             nameof(SpawnEnemy),
             firstSpawnDelay,
@@ -45,56 +49,119 @@ public class EnemySpawner : MonoBehaviour
 
     void SpawnEnemy()
     {
-        // 메인 카메라 가져오기
         Camera cam = Camera.main;
 
-        // 카메라가 존재하는지 확인
         if (cam == null)
         {
             Debug.LogError("Main Camera를 찾을 수 없습니다!");
             return;
         }
 
-        // 카메라와 생성 위치 사이의 거리
+        // 화면 좌우 생성 범위
         float distance = -cam.transform.position.z;
 
-        // 화면 왼쪽 범위 계산
         float leftX = cam.ViewportToWorldPoint(
             new Vector3(0, 0, distance)
         ).x + spawnMargin;
 
-        // 화면 오른쪽 범위 계산
         float rightX = cam.ViewportToWorldPoint(
             new Vector3(1, 0, distance)
         ).x - spawnMargin;
 
-        // 생성 범위 확인
         if (leftX >= rightX)
         {
-            Debug.LogWarning("적기 생성 범위가 너무 좁습니다!");
+            Debug.LogWarning("생성 범위가 너무 좁습니다!");
             return;
         }
 
-        // 무작위 X좌표 결정
+        // 생성 위치 계산
         float randomX = Random.Range(leftX, rightX);
 
-        // 화면 위쪽 Y좌표 계산
         float spawnPositionY = cam.ViewportToWorldPoint(
             new Vector3(0, spawnY, distance)
         ).y;
 
-        // 적기 생성 위치 설정
         Vector3 spawnPosition = new Vector3(
             randomX,
             spawnPositionY,
             0
         );
 
-        // Prefab 복제하여 적기 생성
-        Instantiate(
-            enemyPrefab,
-            spawnPosition,
-            Quaternion.identity
-        );
+        // 적 종류 무작위 선택
+        int randomEnemy = Random.Range(0, 3);
+
+        switch (randomEnemy)
+        {
+            case 0:
+                if (countA == 0)
+                    SpawnGroup(enemyA, Random.Range(2, 4), maxA, 0, spawnPosition);
+                break;
+
+            case 1:
+                if (countB == 0)
+                    SpawnGroup(enemyB, Random.Range(2, 4), maxB, 1, spawnPosition);
+                break;
+
+            case 2:
+                if (countC == 0)
+                    SpawnGroup(enemyC, 1, maxC, 2, spawnPosition);
+                break;
+        }
+    }
+
+    void SpawnGroup(
+        GameObject prefab,
+        int amount,
+        int maxCount,
+        int enemyType,
+        Vector3 position
+    )
+    {
+        int currentCount = GetCount(enemyType);
+
+        // 최대 생성 수를 넘지 않도록 제한
+        amount = Mathf.Min(amount, maxCount - currentCount);
+
+        for (int i = 0; i < amount; i++)
+        {
+            float randomX = position.x + Random.Range(-1f, 1f);
+
+            Vector3 spawnPosition = new Vector3(
+                randomX,
+                position.y,
+                position.z
+            );
+
+            GameObject enemy = Instantiate(
+                prefab,
+                spawnPosition,
+                Quaternion.identity
+            );
+
+            // 생성된 적이 사라지면 숫자 감소
+            EnemyCounter counter = enemy.AddComponent<EnemyCounter>();
+            counter.SetSpawner(this, enemyType);
+
+            AddCount(enemyType, 1);
+        }
+    }
+
+    int GetCount(int type)
+    {
+        if (type == 0) return countA;
+        if (type == 1) return countB;
+        return countC;
+    }
+
+    void AddCount(int type, int amount)
+    {
+        if (type == 0) countA += amount;
+        if (type == 1) countB += amount;
+        if (type == 2) countC += amount;
+    }
+
+    public void RemoveEnemy(int type)
+    {
+        AddCount(type, -1);
     }
 }

@@ -1,9 +1,13 @@
 
 
+
 using UnityEngine;
 
-public class EnemyA : enemy
+public class EnemyMove : enemy
 {
+    public float maxHealth = 50f;
+    // 각 적 기체의 최대 체력
+
     public float horizontalRange = 1.5f;
     // 좌우로 움직이는 최대 거리
 
@@ -26,6 +30,9 @@ public class EnemyA : enemy
 
     void Start()
     {
+        // Inspector에서 설정한 HP 적용
+        SetHealth(maxHealth);
+
         // 적기가 생성된 위치 저장
         startX = transform.position.x;
 

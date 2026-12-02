@@ -121,7 +121,7 @@ Rigidbody2D:
   m_Interpolate: 0
   m_SleepingMode: 1
   m_CollisionDetection: 0
-  m_Constraints: 0
+  m_Constraints: 4
 --- !u!114 &6100195202525565077
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -134,7 +134,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6233cb286b9f13641a05b58495890720, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyA
+  explosionPrefab: {fileID: 7130363148833384344, guid: 5128082e5e500674e9e59047150760d7, type: 3}
   speed: 3
+  maxHealth: 10
   horizontalRange: 1.5
   horizontalFrequency: 1.5
   screenMargin: 0.5

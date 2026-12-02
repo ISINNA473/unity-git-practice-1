@@ -59,13 +59,23 @@
 //}
 
 
+
+
+
 using UnityEngine;
 
 public class enemy : MonoBehaviour
 {
+    public GameObject explosionPrefab;
+
     float health = 50.0f;
 
     public float speed = 5.0f;
+
+    public void SetHealth(float value)
+    {
+        health = value;
+    }
 
     private void TakeDamge(int value)
     {
@@ -78,7 +88,7 @@ public class enemy : MonoBehaviour
 
         Debug.Log("Enemy Health:" + health);
 
-        if (health == 0)
+        if (health <= 0)
             Debug.Log("적이 폭파하였습니다");
     }
 
@@ -89,16 +99,63 @@ public class enemy : MonoBehaviour
 
     void Die()
     {
+        if (explosionPrefab != null)
+        {
+            Instantiate(
+                explosionPrefab,
+                transform.position,
+                Quaternion.identity
+            );
+        }
+
         Destroy(this.gameObject);
     }
 
+    // 총알 충돌 처리 공통 함수
+    void HitBullet(GameObject bulletObject)
+    {
+        if (bulletObject == null)
+            return;
+
+        if (!bulletObject.CompareTag("Bullet"))
+            return;
+
+        Debug.Log("적이 총알에 맞았습니다!");
+
+        // 총알을 즉시 비활성화
+        bulletObject.SetActive(false);
+
+        // 적 체력 감소
+        TakeDamge(10);
+
+        // 총알 오브젝트 삭제
+        Destroy(bulletObject);
+    }
+
+    // 일반 충돌 방식
     public void OnCollisionEnter2D(Collision2D coll)
     {
-        if (coll.gameObject.CompareTag("Bullet"))
-        {
-            TakeDamge(10);
-            coll.gameObject.SetActive(false);
-        }
+        Rigidbody2D bulletRb =
+            coll.collider.attachedRigidbody;
+
+        GameObject bulletObject = bulletRb != null
+            ? bulletRb.gameObject
+            : coll.gameObject;
+
+        HitBullet(bulletObject);
+    }
+
+    // Trigger 충돌 방식
+    public void OnTriggerEnter2D(Collider2D other)
+    {
+        Rigidbody2D bulletRb =
+            other.attachedRigidbody;
+
+        GameObject bulletObject = bulletRb != null
+            ? bulletRb.gameObject
+            : other.gameObject;
+
+        HitBullet(bulletObject);
     }
 
     public virtual void Move()
